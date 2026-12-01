@@ -20,7 +20,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import streamlit as st
-from PIL import Image, ImageDraw
+from PIL import Image
+from streamlit_cropper import st_cropper
 
 PASTA_MODELO = Path(__file__).resolve().parent / "modelo"
 LIMITE_CONFIANCA = 0.60         # abaixo disto mostramos um aviso
@@ -52,35 +53,24 @@ def classificar(imagem, modelo, tamanho):
     return probabilidades
 
 
-def recortar_sinal(nome, imagem, chave):
-    """Permite ao utilizador recortar o sinal antes da classificação (útil quando
-    a fotografia tem muito fundo, como fotos da internet ou da câmara)."""
-    if not st.checkbox("✂️ Recortar sinal (para fotos com muito fundo)", key="chk_" + chave):
+def recortar_sinal(imagem, chave):
+    """Permite arrastar uma caixa diretamente na imagem para recortar o sinal
+    (útil quando a fotografia tem muito fundo, como fotos da internet ou da câmara)."""
+    if not st.checkbox("✂️ Recortar sinal na imagem (para fotos com muito fundo)", key="chk_" + chave):
         return imagem
-
-    largura, altura = imagem.size
-    col_x, col_y = st.columns(2)
-    with col_x:
-        x_ini, x_fim = st.slider("Horizontal (%)", 0, 100, (15, 85), key="x_" + chave)
-    with col_y:
-        y_ini, y_fim = st.slider("Vertical (%)", 0, 100, (15, 85), key="y_" + chave)
-
-    x1 = int(largura * x_ini / 100)
-    x2 = max(x1 + 1, int(largura * x_fim / 100))
-    y1 = int(altura * y_ini / 100)
-    y2 = max(y1 + 1, int(altura * y_fim / 100))
-
-    # Mostra a foto original com um retângulo vermelho na zona selecionada
-    previa = imagem.convert("RGB").copy()
-    espessura = max(2, min(largura, altura) // 150)
-    ImageDraw.Draw(previa).rectangle([x1, y1, x2, y2], outline="red", width=espessura)
-    st.image(previa, caption=nome + " (zona a classificar)", width=300)
-    return imagem.crop((x1, y1, x2, y2))
+    st.caption("Arrasta o retângulo vermelho para enquadrar apenas o sinal:")
+    return st_cropper(
+        imagem.convert("RGB"),
+        realtime_update=True,
+        box_color="#FF0000",
+        aspect_ratio=None,
+        key="crop_" + chave,
+    )
 
 
 def mostrar_resultado(nome, imagem, modelo, classes, tamanho, chave):
     """Mostra a imagem, a classe prevista e as probabilidades de cada classe."""
-    imagem_final = recortar_sinal(nome, imagem, chave)
+    imagem_final = recortar_sinal(imagem, chave)
     probabilidades = classificar(imagem_final, modelo, tamanho)
     indice = int(np.argmax(probabilidades))     # classe com maior probabilidade
     confianca = float(probabilidades[indice])
