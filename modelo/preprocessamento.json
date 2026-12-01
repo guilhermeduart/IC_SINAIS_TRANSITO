@@ -1,0 +1,21 @@
+{
+  "tamanho_entrada_app": [
+    32,
+    32
+  ],
+  "tamanho_interno_base": [
+    96,
+    96
+  ],
+  "interpolacao": "bilinear",
+  "normalizacao": "pixel / 127.5 - 1 (feita dentro do modelo)",
+  "base": "MobileNetV2 (ImageNet)",
+  "configuracao_rede_densa": {
+    "unidades": 432,
+    "dropout": 0.207,
+    "lr": 0.00304,
+    "batch": 64
+  },
+  "estrategia_final": "base congelada",
+  "nota": "A app só redimensiona a imagem para 32x32. O resto está dentro do modelo."
+}
